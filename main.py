@@ -42,13 +42,21 @@ async def tts(payload: TTSRequest, x_tts_token: str | None = Header(default=None
     if not voice_id:
         raise HTTPException(status_code=503, detail="ElevenLabs voice ID is not configured")
 
-    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
+    # Thêm /stream vào endpoint để hỗ trợ phát streaming dữ liệu PCM
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/stream"
     params = {"output_format": "pcm_16000"}
-    body = {"text": payload.text, "model_id": DEFAULT_MODEL_ID}
+    body = {
+        "text": payload.text,
+        "model_id": DEFAULT_MODEL_ID,
+        "voice_settings": {
+            "stability": 0.5,
+            "similarity_boost": 0.75
+        }
+    }
     headers = {
         "xi-api-key": ELEVEN_API_KEY,
         "Content-Type": "application/json",
-        "Accept": "application/octet-stream",
+        "Accept": "audio/pcm",
     }
 
     try:
@@ -61,7 +69,7 @@ async def tts(payload: TTSRequest, x_tts_token: str | None = Header(default=None
         raise HTTPException(status_code=502, detail="Unable to reach ElevenLabs")
 
     if response.status_code != 200:
-        logger.warning("ElevenLabs returned HTTP %s", response.status_code)
+        logger.warning("ElevenLabs returned HTTP %s: %s", response.status_code, response.text)
         if response.status_code == 429:
             raise HTTPException(status_code=429, detail="TTS provider rate limit or quota reached")
         raise HTTPException(status_code=502, detail=f"ElevenLabs TTS failed (HTTP {response.status_code})")
