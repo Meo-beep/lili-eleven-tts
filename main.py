@@ -1,6 +1,6 @@
 import os
 import logging
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, Field
 import httpx
 
@@ -56,4 +56,7 @@ async def tts(payload: TTSRequest):
             raise HTTPException(status_code=429, detail="TTS provider rate limit or quota reached")
         raise HTTPException(status_code=502, detail=f"ElevenLabs TTS failed (HTTP {response.status_code})")
 
-    return response.content
+   return Response(
+    content=response.content,
+    media_type="application/octet-stream"
+)
